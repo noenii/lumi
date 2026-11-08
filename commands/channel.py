@@ -10,6 +10,7 @@ class Channel(commands.Cog):
         self.bot = bot
 
     @commands.hybrid_group(name = "channel", invoke_without_command = True)
+    @commands.guild_only()
     async def channel(self, ctx: commands.Context, *, q: str = None):
         if q:
             s = closest(q.split()[0], [cmd.name for cmd in self.channel.commands])
@@ -18,6 +19,7 @@ class Channel(commands.Cog):
         await ctx.invoke(self.channel_info, q = q)
 
     @channel.command(name = "info")
+    @commands.guild_only()
     async def channel_info(self, ctx: commands.Context, *, q: str = None):
         channel = None
         if q:
@@ -122,6 +124,7 @@ class Channel(commands.Cog):
         await ctx.send(embed = e)
 
     @channel.command(name = "perms")
+    @commands.guild_only()
     async def channel_perms(self, ctx: commands.Context, channel: discord.abc.GuildChannel = None):
         channel = channel or ctx.channel
 
@@ -179,6 +182,7 @@ class Channel(commands.Cog):
         view.message = message
 
     @channel.command(name = "threads")
+    @commands.guild_only()
     async def channel_threads(self, ctx: commands.Context, channel: discord.TextChannel = None):
         channel = channel or ctx.channel
 
@@ -234,6 +238,7 @@ class Channel(commands.Cog):
         view.message = message
 
     @commands.hybrid_command(name = "channels")
+    @commands.guild_only()
     async def channels(self, ctx: commands.Context):
         guild = ctx.guild
 

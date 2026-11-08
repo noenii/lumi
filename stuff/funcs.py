@@ -1,5 +1,7 @@
 import discord, difflib
 
+from datetime import datetime
+
 def container(ctx, title = None, desc = None, image = None, buttons = None):
     view = discord.ui.LayoutView()
     items = []
@@ -42,10 +44,10 @@ def container(ctx, title = None, desc = None, image = None, buttons = None):
 
     return view
 
-def ts(t, style: str = "R"):
+def ts(t, style = "R"):
     return f"<t:{int(t)}:{style}>"
 
-def fmt_time(seconds: int):
+def fmt_time(seconds):
     intervals = (
         ("y", 31536000),
         ("mo", 2592000),
@@ -65,60 +67,8 @@ def fmt_time(seconds: int):
 
     return " ".join(parts) or "0s"
 
-def fetch_status(ctx, member: discord.Member = None):
-    member = member or ctx.author
-
-    status_map = {
-        discord.Status.online: "Online",
-        discord.Status.idle: "Idle",
-        discord.Status.dnd: "DND",
-        discord.Status.offline: "Offline",
-    }
-
-    status = status_map.get(member.status, "Offline")
-
-    stat = ""
-    custom_act = discord.utils.get(
-        member.activities, type=discord.ActivityType.custom
-    )
-
-    if custom_act:
-        status_text = custom_act.state or ""
-        emoji_text = f"{custom_act.emoji} " if custom_act.emoji else ""
-
-        if status_text or emoji_text:
-            stat = f"{emoji_text}**{status_text}**"
-
-    lines = []
-    for act in member.activities:
-        if isinstance(act, discord.CustomActivity):
-            continue
-
-        if isinstance(act, discord.Game):
-            lines.append(f"-# Playing **{act.name}**")
-
-        elif isinstance(act, discord.Streaming):
-            lines.append(f"-# Streaming **{act.name}** ({act.platform})")
-
-        elif isinstance(act, discord.Spotify):
-            lines.append(f"-# Listening to **{act.title}** by **{act.artist}**")
-
-        elif isinstance(act, discord.Activity):
-            if act.type == discord.ActivityType.watching:
-                lines.append(f"-# Watching **{act.name}**")
-            elif act.type == discord.ActivityType.listening:
-                lines.append(f"-# Listening to **{act.name}**")
-            elif act.type == discord.ActivityType.playing:
-                lines.append(f"-# Playing **{act.name}**")
-            elif act.type == discord.ActivityType.competing:
-                lines.append(f"-# Competing in **{act.name}**")
-            else:
-                lines.append(f"-# {act.type.name.title()} **{act.name}**")
-
-    s = f"-# {stat}, **{status}**" if stat else f"-# **{status}**"
-    a = "\n".join(lines) if lines else ""
-
-    return s, a
+def fmt_date(i):
+    return datetime.fromtimestamp(i).strftime("%Y-%m-%d %H:%M")
 
 async def joinpos(ctx, member: discord.Member):
     guild = ctx.guild
@@ -138,8 +88,7 @@ async def joinpos(ctx, member: discord.Member):
     except ValueError:
         return 0
 
-def list_roles(ctx, member: discord.Member = None):
-    member = member or ctx.author
+def list_roles(ctx, member: discord.Member):
     f_roles = [r for r in member.roles if not r.is_default()]
     f_roles.sort(key = lambda x: x.position, reverse = True)
 
@@ -159,16 +108,13 @@ def list_perms(member: discord.Member):
 
 def perm_check(role: discord.Role):
     p = (
-        'administrator',
-        'manage_guild',
-        'manage_roles',
-        'manage_channels',
-        'manage_webhooks',
-        'manage_expressions',
-        'kick_members',
-        'ban_members',
-        'mention_everyone',
-        'moderate_members',
+        "administrator",
+        "manage_guild",
+        "manage_roles",
+        "manage_channels",
+        "kick_members",
+        "ban_members",
+        "moderate_members"
     )
 
     return any(getattr(role.permissions, flag, False) for flag in p)

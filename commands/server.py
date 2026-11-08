@@ -14,6 +14,7 @@ class Server(commands.Cog):
     # owner = ctx.guild.owner or await self.bot.fetch_user(ctx.guild.owner_id)
 
     @commands.hybrid_group(name = "server", invoke_without_command = True)
+    @commands.guild_only()
     async def server(self, ctx: commands.Context, *, q: str = None):
         if q:
             s = closest(q.split()[0], [cmd.name for cmd in self.server.commands])
@@ -22,6 +23,7 @@ class Server(commands.Cog):
         await ctx.invoke(self.server_info)
 
     @server.command(name = "info")
+    @commands.guild_only()
     async def server_info(self, ctx: commands.Context):
         guild = ctx.guild
 
@@ -105,6 +107,7 @@ class Server(commands.Cog):
         await ctx.send(embed = e)
 
     @server.command(name = "icon")
+    @commands.guild_only()
     async def server_icon(self, ctx: commands.Context):
         if not ctx.guild.icon:
             return await ctx.send("-# Server has No Icon")
@@ -118,6 +121,7 @@ class Server(commands.Cog):
         await ctx.send(view = v)
 
     @server.command(name = "banner")
+    @commands.guild_only()
     async def server_banner(self, ctx: commands.Context):
         if not ctx.guild.banner:
             return await ctx.send("-# Server has No Banner")
@@ -131,6 +135,7 @@ class Server(commands.Cog):
         await ctx.send(view = v)
 
     @server.command(name = "splash")
+    @commands.guild_only()
     async def splash(self, ctx: commands.Context):
         if not ctx.guild.splash:
             return await ctx.send("-# Server has No Splash Banner")

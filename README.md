@@ -59,3 +59,5 @@ changes throughout
 0.10.4: fixing subcommands
 
 0.11.0: finalized subcommand architecture
+
+0.11.1: added 2 commands (device and infop), bug fixes, redundancies removed

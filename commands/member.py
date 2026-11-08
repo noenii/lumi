@@ -2,16 +2,165 @@ import discord
 
 from discord.ext import commands
 
-from stuff.funcs import container, fetch_status, joinpos, list_roles, list_perms, ts
+from stuff.funcs import container, joinpos, list_roles, ts, closest, fmt_date, perm_check
 from stuff.views import vPaginator, chunk_list
 from setup.config import EMBED_COLOR
+
+'''
+    discord.Member ONLY works in servers
+    discord.User is global
+    discord.Member is more practical so only use discord.User in DMs and such
+
+    member.name             username
+    member.id
+    member.discriminator    legacy user tag
+    member.global_name      global disp name
+    member.mention
+    member.bot
+
+    member.nick             server nickname
+    member.display_name     ret nick if set, else global_name or name
+    member.guild
+    member.joined_at        datetime
+    member.created_at       datetime
+    member.premium_since    datetime, since they started boosting or none
+    member.pending          has member passed server screening
+
+    member.roles
+    member.top_role
+    member.color
+    member.guild_permissions
+
+    member.status
+    member.raw_status
+    member.desktop_status/mobile_status/web_status
+    member.activities
+    member.voice
+
+    member.avatar
+    member.guild_avatar
+    member.display_avatar
+'''
 
 class Member(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name = "member")
-    async def member(self, ctx: commands.Context, member: discord.Member = None):
+    @commands.hybrid_command(name = "avatar")
+    async def user_avatar(self, ctx: commands.Context, user: discord.Member | discord.User = None):
+        user = user or ctx.author
+        await ctx.send(view = container(ctx, image = avatar_url, buttons = [(user.display_avatar.url, None, "<:discord:1567438524108636241>")]))
+
+    @commands.hybrid_command(name = "banner")
+    async def user_banner(self, ctx: commands.Context, user: discord.Member | discord.User = None):
+        user = user or ctx.author
+        try:
+            user = await self.bot.fetch_user(user.id)
+        except discord.DiscordServerError:
+            return await ctx.send("-# A Server Error occurred, try again later lol")
+        except discord.NotFound:
+            return await ctx.send("-# User was not Found")
+
+        if not user.banner:
+            return await ctx.send("-# User does not have a Banner")
+
+        banner_url = user.banner.url
+        await ctx.send(view = container(ctx, image = banner_url, buttons = [(banner_url, None, "<:discord:1567438524108636241>")]))
+
+    @commands.hybrid_command(name = "status")
+    async def user_status(self, ctx: commands.Context, user: discord.Member | discord.User = None):
+        user = user or ctx.author
+        member_status = getattr(user, "status", discord.Status.offline)
+        activities = getattr(user, "activities", [])
+
+        status_map = {
+            discord.Status.online: "Online",
+            discord.Status.idle: "Idle",
+            discord.Status.dnd: "DND",
+            discord.Status.do_not_disturb: "DND",
+            discord.Status.offline: "Offline",
+        }
+        status = status_map.get(member_status, "Offline")
+        stat = ""
+
+        for act in activities:
+            if isinstance(act, discord.CustomActivity):
+                emoji_text = f"{act.emoji} " if act.emoji else ""
+                status_text = act.state or ""
+                if status_text or emoji_text:
+                    stat = f"{emoji_text}**{status_text}**"
+                break
+
+        lines = []
+        for act in activities:
+            if isinstance(act, discord.CustomActivity):
+                continue
+            if isinstance(act, discord.Game):
+                lines.append(f"-# Playing **{act.name}**")
+            elif isinstance(act, discord.Streaming):
+                lines.append(f"-# Streaming **{act.name}** ({act.platform or 'Twitch'})")
+            elif isinstance(act, discord.Spotify):
+                artists = ", ".join(act.artists) if hasattr(act, 'artists') else getattr(act, 'artist', 'Unknown Artist')
+                lines.append(f"-# Listening to **{act.title}** by **{artists}**")
+            elif isinstance(act, discord.Activity):
+                if act.type == discord.ActivityType.watching:
+                    lines.append(f"-# Watching **{act.name}**")
+                elif act.type == discord.ActivityType.listening:
+                    lines.append(f"-# Listening to **{act.name}**")
+                elif act.type == discord.ActivityType.playing:
+                    lines.append(f"-# Playing **{act.name}**")
+                elif act.type == discord.ActivityType.competing:
+                    lines.append(f"-# Competing in **{act.name}**")
+                else:
+                    lines.append(f"-# {act.type.name.replace('_', ' ').title()} **{act.name}**")
+
+        s = f"-# {stat}, **{status}**" if stat else f"-# **{status}**"
+        a = "\n".join(lines) if lines else ""
+
+        await ctx.send(f"{s}\n{a}" if a else s)
+
+    @commands.hybrid_command(name = "device")
+    async def user_device(self, ctx: commands.Context, user: discord.Member | discord.User = None):
+        user = user or ctx.author
+
+        desktop = getattr(user, "desktop_status", discord.Status.offline)
+        mobile = getattr(user, "mobile_status", discord.Status.offline)
+        web = getattr(user, "web_status", discord.Status.offline)
+
+        devices = [
+            device for device, status in [
+                ("Desktop", desktop),
+                ("Mobile", mobile),
+                ("Web", web)
+            ]   if status != discord.Status.offline
+        ]
+
+        if not devices:
+            await ctx.send(f"-# User is Offline")
+        else:
+            await ctx.send(f"-# User is using **{'**, **'.join(devices)}**")
+
+    # server only commands
+    @commands.hybrid_group(name = "member", invoke_without_command = True)
+    @commands.guild_only()
+    async def member(self, ctx: commands.Context, *, member: discord.Member = None):
+        remaining = ctx.view.read_rest().strip()
+
+        if remaining:
+            fw = remaining.split()[0]
+            sc = [cmd.name for cmd in self.member.commands]
+
+            if fw not in sc:
+                s = closest(fw, sc)
+                return await ctx.send(f"-# Did you Mean: {s}" if s else "-# Subcommand not Found")
+
+        ctx.view.undo()
+        target_member = member or ctx.author
+        await ctx.invoke(self.user_info, member = target_member)
+
+    @member.command(name = "info")
+    @commands.guild_only()
+    async def member_info(self, ctx: commands.Context, member: discord.Member = None):
         member = member or ctx.author
 
         e = discord.Embed(color = EMBED_COLOR)
@@ -50,68 +199,55 @@ class Member(commands.Cog):
 
         await ctx.send(embed = e)
 
-    @commands.hybrid_command(name = "avatar")
-    async def member_avatar(self, ctx: commands.Context, member: discord.Member = None):
+    @member.command(name = "infop")
+    @commands.guild_only()
+    async def member_infop(self, ctx: commands.Context, member: discord.Member = None):
         member = member or ctx.author
+        if member.guild_permissions.administrator:
+            kp = "Administrator"
+        else:
+            dp = [
+                ("Manage Server", member.guild_permissions.manage_guild),
+                ("Manage Roles", member.guild_permissions.manage_roles),
+                ("Manage Channels", member.guild_permissions.manage_channels),
+                ("Ban Members", member.guild_permissions.ban_members),
+                ("Kick Members", member.guild_permissions.kick_members),
+            ]
+            kp = ", ".join(name for name, val in dp if val) or None
 
-        v = container(
-            ctx,
-            image = member.display_avatar.url,
-            buttons = [(member.display_avatar.url, None, "<:discord:1567438524108636241>")]
-        )
+        tr = member.top_role
+        cstr = str(tr.color) if tr and tr.color.value != 0 else "Default"
+        rfc = tr.name if tr else "None"
 
-        await ctx.send(view = v)
+        msg = f"""
+```
+ID: {member.id}
+Type: {'Bot' if member.bot else 'Member'}
+Username: {member.name}{f' #{member.discriminator}' if member.bot and member.discriminator != '0' else ''}
+{f'Display Name: {member.global_name}' if member.global_name else ''}
+{f'Server Nick: {member.nick}' if member.nick else ''}
+Created: {fmt_date(int(member.created_at.timestamp()))}
 
-    @commands.hybrid_command(name = "status")
-    async def member_status(self, ctx: commands.Context, member: discord.Member = None):
-        member = member or ctx.author
+Guild ID: {member.guild.id}
+Joined: {fmt_date(int(member.joined_at.timestamp()))}
+{f'Boosting: True, Since: {fmt_date(int(member.premium_since.timestamp()))}' if member.premium_since else 'Boosting: False'}
+Pending: {True if member.pending else False}
 
-        status_map = {
-            discord.Status.online: "Online",
-            discord.Status.idle: "Idle",
-            discord.Status.dnd: "DND",
-            discord.Status.offline: "Offline",
-        }
+Roles: {', '.join([role.name for role in member.roles if not role.is_default()]) if len(member.roles) > 1 else 'None'}
+Color: {cstr} from Role: {rfc}
+Permissions: {kp}{' (Use .perms for all Perms)' if member.guild_permissions.administrator else ''}
 
-        status = status_map.get(member.status, "Offline")
-        stat = ""
-
-        custom_act = discord.utils.get(member.activities, type = discord.ActivityType.custom)
-        if custom_act:
-            status_text = custom_act.state or ""
-            emoji_text = f"{custom_act.emoji} " if custom_act.emoji else ""
-            if status_text or emoji_text:
-                stat = f"{emoji_text}**{status_text}**"
-
-        lines = []
-        for act in member.activities:
-            if isinstance(act, discord.CustomActivity):
-                continue
-            if isinstance(act, discord.Game):
-                lines.append(f"-# Playing **{act.name}**")
-            elif isinstance(act, discord.Streaming):
-                lines.append(f"-# Streaming **{act.name}** ({act.platform})")
-            elif isinstance(act, discord.Spotify):
-                lines.append(f"-# Listening to **{act.title}** by **{act.artist}**")
-            elif isinstance(act, discord.Activity):
-                if act.type == discord.ActivityType.watching:
-                    lines.append(f"-# Watching **{act.name}**")
-                elif act.type == discord.ActivityType.listening:
-                    lines.append(f"-# Listening to **{act.name}**")
-                elif act.type == discord.ActivityType.playing:
-                    lines.append(f"-# Playing **{act.name}**")
-                elif act.type == discord.ActivityType.competing:
-                    lines.append(f"-# Competing in **{act.name}**")
-                else:
-                    lines.append(f"-# {act.type.name.title()} **{act.name}**")
-
-        s = f"-# {stat}, **{status}**" if stat else f"-# **{status}**"
-        a = "\n".join(lines) if lines else ""
-
-        await ctx.send(f"{s}\n{a}" if a else s)
+Status: {member.status} (Use .status for more)
+Voice: {member.voice.channel.name if member.voice and member.voice.channel else 'False'}
+Avatar: {member.avatar.url if member.avatar else 'Default'}
+{f'Guild Avatar: {member.guild_avatar.url}' if member.guild_avatar else ''}
+```
+        """.strip()
+        await ctx.send(msg)
 
     @commands.hybrid_command(name = "boost")
-    async def member_boost(self, ctx: commands.Context, member: discord.Member = None):
+    @commands.guild_only()
+    async def user_boost(self, ctx: commands.Context, member: discord.Member = None):
         member = member or ctx.author
 
         if member.premium_since:
@@ -120,7 +256,8 @@ class Member(commands.Cog):
             await ctx.send("-# Boosting: **False**")
 
     @commands.hybrid_command(name = "perms")
-    async def member_perms(self, ctx: commands.Context, member: discord.Member = None):
+    @commands.guild_only()
+    async def user_perms(self, ctx: commands.Context, member: discord.Member = None):
         member = member or ctx.author
         if member.guild_permissions.administrator:
             return await ctx.send("-# User has Administrator")

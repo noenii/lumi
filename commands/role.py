@@ -11,6 +11,7 @@ class Role(commands.Cog):
         self.bot = bot
 
     @commands.hybrid_group(name = "role", invoke_without_command = True)
+    @commands.guild_only()
     async def role(self, ctx: commands.Context, *, q: str = None):
         if q:
             s = closest(q.split()[0], [cmd.name for cmd in self.role.commands])
@@ -19,6 +20,7 @@ class Role(commands.Cog):
         await ctx.invoke(self.role_info, q = q)
 
     @role.command(name = "info")
+    @commands.guild_only()
     async def role_info(self, ctx: commands.Context, role: discord.Role):
         m = len(role.members)
         e = discord.Embed(
@@ -38,10 +40,12 @@ class Role(commands.Cog):
         await ctx.send(embed = e)
 
     @role.command(name = "infop")
+    @commands.guild_only()
     async def role_info(self, ctx: commands.Context, role: discord.Role):
         await ctx.send(f"-# Role: **{role.name}**, ID: **{role.id}**, Pos: **{role.position}**, Hoist: **{role.hoist}**, Mention: **{role.mentionable}**")
 
     @commands.hybrid_command()
+    @commands.guild_only()
     async def roles(self, ctx: commands.Context, member: discord.Member = None):
         if member:
             roles = [role for role in reversed(member.roles) if role != ctx.guild.default_role]
@@ -120,6 +124,7 @@ class Role(commands.Cog):
         view.message = message
 
     @commands.hybrid_command()
+    @commands.guild_only()
     async def withrole(self, ctx: commands.Context, role: discord.Role):
         if not role.members:
             return await ctx.send("-# Role has no Members")
