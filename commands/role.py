@@ -13,15 +13,21 @@ class Role(commands.Cog):
     @commands.hybrid_group(name = "role", invoke_without_command = True)
     @commands.guild_only()
     async def role(self, ctx: commands.Context, *, q: str = None):
-        if q:
+        if not q:
+            return
+
+        try:
+            target_role = await commands.RoleConverter().convert(ctx, q)
+            return await ctx.invoke(self.role_info, role = target_role)
+        except commands.RoleNotFound:
             s = closest(q.split()[0], [cmd.name for cmd in self.role.commands])
             return await ctx.send(f"-# Did you Mean: {s}" if s else "-# Subcommand not Found")
 
-        await ctx.invoke(self.role_info, q = q)
-
     @role.command(name = "info")
     @commands.guild_only()
-    async def role_info(self, ctx: commands.Context, role: discord.Role):
+    async def role_info(self, ctx: commands.Context, role: discord.Role = None):
+        if role is None:
+            return await ctx.send("-# No Role Provided")
         m = len(role.members)
         e = discord.Embed(
             title = f"**{role.name}**",
@@ -41,7 +47,7 @@ class Role(commands.Cog):
 
     @role.command(name = "infop")
     @commands.guild_only()
-    async def role_info(self, ctx: commands.Context, role: discord.Role):
+    async def role_infop(self, ctx: commands.Context, role: discord.Role):
         await ctx.send(f"-# Role: **{role.name}**, ID: **{role.id}**, Pos: **{role.position}**, Hoist: **{role.hoist}**, Mention: **{role.mentionable}**")
 
     @commands.hybrid_command()

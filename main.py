@@ -39,7 +39,7 @@ bot.system_logger = mklog("sys", "sys.log", logging.INFO)
 bot.error_logger = mklog("err", "err.log", logging.ERROR)
 
 async def main():
-    print(Style.BRIGHT + Fore.BLUE + "\n[SYS] Starting up...")
+    print("\n[SYS] Starting up...")
 
     extension_dir = os.path.join(ROOT, "commands")
     if os.path.exists(extension_dir):
@@ -50,10 +50,10 @@ async def main():
     tf = len(filez)
     fe = []
 
-    print(Style.BRIGHT + Fore.BLUE + "[SYS] Loading Extensions...\n")
+    print("[SYS] Loading Extensions...\n")
 
     for fn in filez:
-        print(Style.BRIGHT + Fore.BLUE + f"[SYS] Loading: {fn}")
+        print(f"[SYS] Loading: {fn}")
 
         try:
             await bot.load_extension(f"commands.{fn[:-3]}")
@@ -62,7 +62,7 @@ async def main():
             bot.system_logger.error(f"Failed to load extension {fn}, Error: {e}")
             fe.append(fn)
 
-    print(Style.BRIGHT + Fore.BLUE + f"\n[SYS] Successfully Loaded Extensions ({tf - len(fe)}/{tf})")
+    print(f"\n[SYS] Successfully Loaded Extensions ({tf - len(fe)}/{tf})")
 
     if fe:
         failed_str = ", ".join(fe)
@@ -78,5 +78,5 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print(Style.BRIGHT + Fore.BLUE + "\n[SYS] Bot Shutdown")
+        print("\n[SYS] Bot Shutdown")
         bot.system_logger.info("[SYS] Bot Shutdown")

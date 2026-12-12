@@ -6,8 +6,6 @@ from colorama import Fore, Style
 from stuff.funcs import fmt_time
 from setup.config import ROOT
 
-colorama.init(autoreset = True)
-
 class System(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -53,7 +51,7 @@ class System(commands.Cog):
     @commands.is_owner()
     async def shutdown(self, ctx):
         await ctx.send("-# Shutting Down")
-        print(Style.BRIGHT + Fore.MAGENTA + "[DEV] Bot Shutdown")
+        print("[DEV] Bot Shutdown")
         self.bot.system_logger.info("[SYS] Bot Shutdown")
 
         async def close():
@@ -66,7 +64,7 @@ class System(commands.Cog):
     @commands.is_owner()
     async def restart(self, ctx):
         await ctx.send("-# Restarting...")
-        print(Style.BRIGHT + Fore.MAGENTA + "[DEV] Bot Restarting...")
+        print("[DEV] Bot Restarting...")
         self.bot.system_logger.info("[SYS] Bot Restarted")
         os.execv(sys.executable, [sys.executable] + sys.argv)
 
@@ -90,7 +88,7 @@ class System(commands.Cog):
     async def sync(self, ctx):
         try:
             synced = await self.bot.tree.sync()
-            print(Style.BRIGHT + Fore.MAGENTA + f"[DEV] Synced {len(synced)} Commands")
+            print(f"[DEV] Synced {len(synced)} Commands")
             await ctx.send(f"-# Successfully synced {len(synced)} commands")
         except Exception as e:
             print(Style.BRIGHT + Fore.RED + "[ERR] Failed to Sync Commands")
@@ -155,7 +153,7 @@ class System(commands.Cog):
             try:
                 await afunc(full_ext)
                 await ctx.send(f"-# Successfully {a}ed **{e}**")
-                print(Style.BRIGHT + Fore.MAGENTA + f"[DEV] {a}ed {e}")
+                print(f"[DEV] {a}ed {e}")
             except Exception as err:
                 if isinstance(err, commands.ExtensionNotFound):
                     msg = f"-# **{e}** was not Found"
@@ -174,10 +172,10 @@ class System(commands.Cog):
                 try:
                     await afunc(full_ext)
                     s.append(item)
-                    print(Style.BRIGHT + Fore.MAGENTA + f"[DEV] {a}ed {item}")
+                    print(f"[DEV] {a}ed {item}")
                 except Exception as err:
                     f.append(item)
-                    print(Style.BRIGHT + Fore.YELLOW + f"[WRN] Failed to {a.lower()} {item}: {err}")
+                    print(f"[WRN] Failed to {a.lower()} {item}: {err}")
 
             m = "-#"
             if s:

@@ -19,7 +19,7 @@ def register_events(bot):
             activity = discord.CustomActivity(name = "it's a beautiful day outside")
         )
 
-        print(Style.BRIGHT + Fore.BLUE +
+        print(
             "\n=========================================\n\n"
             "      _           _                 \n"
             "     | |_ _ _____|_|___ ___ ___ _ _ \n"
@@ -31,7 +31,7 @@ def register_events(bot):
             "=========================================\n"
         )
 
-        print(Style.BRIGHT + Fore.BLUE + "[SYS] Bot Started up")
+        print("[SYS] Bot Started up")
         bot.system_logger.info("[SYS] Bot started up")
         psutil.cpu_percent(interval = None)
 
@@ -47,7 +47,7 @@ def register_events(bot):
     @bot.event
     async def on_command_completion(ctx):
         if ctx.command and ctx.command.name not in DEV_CMD:
-            print(Style.BRIGHT + Fore.BLUE + f"[CMD] Command: {ctx.command}, Requested by: {ctx.author}, Server: {ctx.guild}, Channel: {ctx.channel}")
+            print(f"[CMD] Command: {ctx.command}, Requested by: {ctx.author}, Server: {ctx.guild}, Channel: {ctx.channel}")
 
     @bot.event
     async def on_error(event, *args, **kwargs):

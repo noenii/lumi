@@ -2,7 +2,7 @@ import discord
 
 from discord.ext import commands
 
-from stuff.funcs import container, joinpos, list_roles, ts, closest, fmt_date, perm_check
+from stuff.funcs import container, joinpos, list_roles, ts, closest, fmt_date
 from stuff.views import vPaginator, chunk_list
 from setup.config import EMBED_COLOR
 
@@ -49,7 +49,7 @@ class Member(commands.Cog):
     @commands.hybrid_command(name = "avatar")
     async def user_avatar(self, ctx: commands.Context, user: discord.Member | discord.User = None):
         user = user or ctx.author
-        await ctx.send(view = container(ctx, image = avatar_url, buttons = [(user.display_avatar.url, None, "<:discord:1567438524108636241>")]))
+        await ctx.send(view = container(ctx, image = user.display_avatar.url, buttons = [(user.display_avatar.url, None, "<:discord:1567438524108636241>")]))
 
     @commands.hybrid_command(name = "banner")
     async def user_banner(self, ctx: commands.Context, user: discord.Member | discord.User = None):
@@ -156,7 +156,6 @@ class Member(commands.Cog):
 
         ctx.view.undo()
         target_member = member or ctx.author
-        await ctx.invoke(self.user_info, member = target_member)
 
     @member.command(name = "info")
     @commands.guild_only()
@@ -257,33 +256,36 @@ Avatar: {member.avatar.url if member.avatar else 'Default'}
 
     @commands.hybrid_command(name = "perms")
     @commands.guild_only()
-    async def user_perms(self, ctx: commands.Context, member: discord.Member = None):
+    async def user_perms(self, ctx: commands.Context, member: discord.Member = None, channel: discord.abc.GuildChannel = None):
         member = member or ctx.author
-        if member.guild_permissions.administrator:
-            return await ctx.send("-# User has Administrator")
+        perms = channel.permissions_for(member) if channel else member.guild_permissions
+
+        if perms.administrator:
+            return await ctx.send(f"-# User has Administrator")
 
         p = [
             f"**{perm.replace('_', ' ').title()}**"
-            for perm, value in member.guild_permissions if value
+            for perm, value in perms
+            if value
         ]
 
         if not p:
-            return await ctx.send("-# User Has no Perms")
+            return await ctx.send(f"-# User has no Perms")
 
         chunks = list(chunk_list(p, 10))
         total_pages = len(chunks)
 
         pages_data = []
-        for i, chunk in enumerate(chunks, start=1):
+        for i, chunk in enumerate(chunks, start = 1):
             items = [
                 discord.ui.Section(
                     discord.ui.TextDisplay(f"## {member.display_name}'s permissions — {len(p)}"),
-                    accessory = discord.ui.Thumbnail(member.display_avatar.url)
+                    accessory=discord.ui.Thumbnail(member.display_avatar.url),
                 ),
                 discord.ui.Separator(),
                 discord.ui.TextDisplay("\n".join(chunk)),
                 discord.ui.Separator(),
-                discord.ui.TextDisplay(f"-# Page {i}/{total_pages}")
+                discord.ui.TextDisplay(f"-# Page {i}/{total_pages}"),
             ]
             pages_data.append(items)
 
